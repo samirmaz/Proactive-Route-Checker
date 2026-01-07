@@ -1,0 +1,1577 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>OFD Routes Overview</title>
+  <style>
+    :root{
+      --blue:#1f5a73;
+      --bg:#f6f7f9;
+      --panel:#ffffff;
+      --border:#e6e6e6;
+      --muted:#6b7280;
+      --text:#111827;
+      --shadow: 0 8px 20px rgba(0,0,0,.06);
+      --radius:14px;
+    }
+
+    *{ box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; color: var(--text); background: var(--bg); }
+
+    .topbar{
+      background: var(--blue);
+      color:#fff;
+      padding: 18px 22px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 6px 18px rgba(0,0,0,.08);
+      display:flex;
+      justify-content:center;
+    }
+    .topbar h1{
+      margin:0;
+      font-size: 28px;
+      letter-spacing:.2px;
+      font-weight: 800;
+      text-align:center;
+    }
+
+    .wrap{
+      padding: 18px 22px 28px;
+      max-width: none;
+      margin: 0;
+    }
+
+    .card { background: var(--panel); border:1px solid var(--border); border-radius: var(--radius); padding:16px; box-shadow: var(--shadow); width:100%; }
+    .muted { color: var(--muted); font-size:13px; }
+    .small { font-size:12px; color: var(--muted); }
+
+    /* Collapsible sections */
+    .filtersHeader{
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      cursor:pointer;
+      user-select:none;
+      gap:12px;
+    }
+    .filtersHeader .title{
+      display:flex; align-items:center; gap:10px;
+      font-weight: 800;
+    }
+    .chev{ transition: transform .18s ease; opacity:.9; }
+    .collapsed .chev{ transform: rotate(-90deg); }
+    .filtersBody{ margin-top: 14px; }
+    .collapsed .filtersBody{ display:none; }
+
+    .grid { display:grid; gap:12px; grid-template-columns: 1.1fr 1fr 1fr 1fr; align-items:end; width:100%; }
+    @media (max-width: 1200px){ .grid{ grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 700px){ .grid{ grid-template-columns: 1fr; } }
+
+    label { font-size: 12px; color:#374151; display:block; margin-bottom:6px; font-weight: 700; }
+    input[type="text"], input[type="number"], select {
+      width:100%;
+      padding:9px 10px;
+      border:1px solid #d1d5db;
+      border-radius: 12px;
+      background:#fff;
+      outline: none;
+    }
+    input:focus, select:focus{ border-color: rgba(31,90,115,.55); box-shadow: 0 0 0 4px rgba(31,90,115,.12); }
+    select[multiple] { height: 150px; }
+
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    button {
+      padding:9px 12px;
+      border:1px solid #d1d5db;
+      border-radius: 12px;
+      background:#fff;
+      cursor:pointer;
+      font-weight: 700;
+    }
+    button:hover{ border-color:#bfc5cc; }
+    button.primary{
+      background: var(--blue);
+      border-color: var(--blue);
+      color:#fff;
+    }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+
+    .fileRow{ display:flex; align-items:center; gap:10px; }
+    input[type="file"]{ width:100%; }
+    .doneTick{
+      opacity:.0;
+      transform: translateY(-1px);
+      transition: opacity .18s ease;
+      font-weight: 900;
+      color: #10b981;
+    }
+    .doneTick.on{ opacity:1; }
+
+    /* select-all mini button */
+    .selectAllRow{
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap:10px;
+      margin-bottom:6px;
+    }
+    .linkBtn{
+      border:none;
+      background:transparent;
+      color: var(--blue);
+      padding:0;
+      font-weight:800;
+      cursor:pointer;
+      font-size:12px;
+    }
+    .linkBtn:hover{ text-decoration: underline; }
+
+    /* Results layout: contain overflow */
+    .resultsCard{ margin-top: 16px; overflow:hidden; }
+    .resultsTop{
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap:12px;
+      flex-wrap: wrap;
+    }
+    .badge{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px;
+      border:1px solid #e5e7eb;
+      border-radius: 999px;
+      background:#fff;
+      font-size:12px;
+      color:#374151;
+      white-space: nowrap;
+    }
+
+    /* IMPORTANT: sticky headers work inside this scroller */
+    .tableWrap{
+      width:100%;
+      overflow:auto;
+      margin-top:12px;
+      border-radius: var(--radius);
+      border:1px solid #eee;
+      background:#fff;
+      max-height: 70vh; /* keeps header visible while scrolling table */
+    }
+
+    table { width:100%; border-collapse:collapse; min-width: 1200px; }
+    th, td { border-bottom:1px solid #eee; padding:10px 8px; text-align:left; vertical-align:top; }
+    th{
+      background:#fafafa;
+      position: sticky;
+      top: 0;              /* FIX: sticky inside tableWrap */
+      z-index: 3;
+      user-select:none;
+      cursor:pointer;
+      white-space: nowrap;
+    }
+    th .sort { font-size: 12px; color:#777; margin-left:6px; }
+
+    .qmark{
+      display:inline-flex; align-items:center; justify-content:center;
+      width:14px; height:14px;
+      border-radius:999px;
+      border:1px solid #ddd;
+      color:#9ca3af;
+      font-size:11px;
+      margin-left:6px;
+      cursor: help;
+    }
+    .qmark:hover{ color:#4b5563; border-color:#c7c7c7; }
+
+    th.pc-col, td.pc-col{ max-width: 260px; width:260px; }
+    td.pc-col{
+      white-space: normal;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      word-break: break-word;
+    }
+
+    th.auto-col{
+      white-space: normal;
+      line-height: 1.1;
+      font-size: 12px;
+      width: 140px;
+      min-width: 140px;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>OFD Routes Overview</h1>
+  </div>
+
+  <div class="wrap">
+
+    <!-- Filters -->
+    <div id="filtersCard" class="card">
+      <div class="filtersHeader" id="filtersToggle" title="Click to collapse/expand filters">
+        <div class="title">
+          <span class="chev">▾</span>
+          Filters & Uploads
+        </div>
+        <div class="muted small">click to collapse</div>
+      </div>
+
+      <div class="filtersBody">
+        <div class="grid">
+          <div>
+            <label>Plan Manifest (multiple)</label>
+            <div class="fileRow">
+              <input id="routesFile" type="file" accept=".xlsx,.xls" multiple />
+              <span id="tick-routes" class="doneTick">✓</span>
+            </div>
+          </div>
+
+          <div>
+            <label>Cortex Routes (optional, multiple)</label>
+            <div class="fileRow">
+              <input id="summaryFile" type="file" accept=".xlsx,.xls,.csv" multiple />
+              <span id="tick-summary" class="doneTick">✓</span>
+            </div>
+          </div>
+
+          <div>
+            <label>Plan View (optional, multiple)</label>
+            <div class="fileRow">
+              <input id="routeTypeFile" type="file" accept=".xlsx,.xls,.csv" multiple />
+              <span id="tick-routeType" class="doneTick">✓</span>
+            </div>
+          </div>
+
+          <div>
+            <label>Auto-Assign (optional, multiple)</label>
+            <div class="fileRow">
+              <input id="autoAssignFile" type="file" accept=".xlsx,.xls,.csv" multiple />
+              <span id="tick-autoAssign" class="doneTick">✓</span>
+            </div>
+          </div>
+
+          <div>
+            <label>Route Wave Time (optional, multiple)</label>
+            <div class="fileRow">
+              <input id="waveFile" type="file" accept=".xlsx,.xls,.csv" multiple />
+              <span id="tick-wave" class="doneTick">✓</span>
+            </div>
+          </div>
+
+          <div>
+            <label>Bags (optional, multiple)</label>
+            <div class="fileRow">
+              <input id="bagsFile" type="file" accept=".xlsx,.xls,.csv" multiple />
+              <span id="tick-bags" class="doneTick">✓</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="selectAllRow">
+              <label style="margin:0">Route prefix (multi-select)</label>
+              <button class="linkBtn" data-selectall="routePrefix" type="button">Select all</button>
+            </div>
+            <select id="routePrefix" multiple disabled></select>
+          </div>
+
+          <div>
+            <div class="selectAllRow">
+              <label style="margin:0">Postcode prefix (multi-select)</label>
+              <button class="linkBtn" data-selectall="postcode" type="button">Select all</button>
+            </div>
+            <select id="postcode" multiple disabled></select>
+          </div>
+
+          <div>
+            <div class="selectAllRow">
+              <label style="margin:0">DSP (multi-select)</label>
+              <button class="linkBtn" data-selectall="dsp" type="button">Select all</button>
+            </div>
+            <select id="dsp" multiple disabled></select>
+          </div>
+
+          <div>
+            <div class="selectAllRow">
+              <label style="margin:0">Service type (multi-select)</label>
+              <button class="linkBtn" data-selectall="serviceType" type="button">Select all</button>
+            </div>
+            <select id="serviceType" multiple disabled></select>
+          </div>
+
+          <div>
+            <label>Search route</label>
+            <input id="routeSearch" type="text" placeholder="e.g. CA_A184" />
+          </div>
+
+          <div>
+            <label>Distance (mi) filter</label>
+            <div class="row">
+              <input id="minMiles" type="number" step="0.01" placeholder="Min" />
+              <input id="maxMiles" type="number" step="0.01" placeholder="Max" />
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <button id="apply" class="primary" type="button">Apply</button>
+              <button id="clear" type="button">Clear</button>
+              <button id="exportCsv" disabled type="button">Export CSV</button>
+            </div>
+          </div>
+
+          <div>
+            <label>Persistence</label>
+            <div class="row">
+              <button id="saveState" type="button">Save to browser</button>
+              <button id="clearState" type="button">Clear saved</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary (collapsible) -->
+    <div id="summaryCard" class="card" style="margin-top:16px; display:none;">
+      <div class="filtersHeader" id="summaryToggle" title="Click to collapse/expand summary">
+        <div class="title">
+          <span class="chev">▾</span>
+          Summary
+        </div>
+        <div class="muted small">click to collapse</div>
+      </div>
+
+      <div class="filtersBody">
+        <div class="muted" style="margin-bottom:10px;">
+          Summary respects the current filters (Route prefix / Postcode / DSP / Service type / Search / Distance).
+        </div>
+
+        <div class="row" style="gap:16px; align-items:flex-start;">
+          <div style="flex: 1 1 700px; min-width: 420px;">
+            <div style="font-weight:900; margin-bottom:8px;">Average SPR by Service Type and DSP</div>
+            <div class="tableWrap" style="max-height: 360px;">
+              <table>
+                <thead id="matrixHead"></thead>
+                <tbody id="matrixBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="flex: 1 1 700px; min-width: 420px;">
+            <div style="font-weight:900; margin-bottom:8px;">DSP summary by Service Type</div>
+            <div class="tableWrap" style="max-height: 360px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Service type</th>
+                    <th data-type="number">Total routes</th>
+                    <th data-type="number">Avg stops</th>
+                    <th data-type="number">Avg SPR</th>
+                    <th data-type="number">Avg distance (mi)</th>
+                    <th data-type="number"># sticky routes</th>
+                    <th data-type="number">Auto-assign non-compliant</th>
+                    <th>Avg route time</th>
+                  </tr>
+                </thead>
+                <tbody id="dspSummaryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="results" class="card resultsCard" style="display:none;">
+      <div class="resultsTop">
+        <div>
+          <div style="font-weight:900;">Results</div>
+          <div class="muted" id="resultsMeta"></div>
+        </div>
+        <div class="badge" id="sortMeta"></div>
+      </div>
+
+      <div class="tableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-key="routeName">Route <span class="sort" id="sort-routeName"></span></th>
+              <th data-key="postcodes" class="pc-col">Postcode(s) <span class="sort" id="sort-postcodes"></span></th>
+              <th data-key="dsp">DSP <span class="sort" id="sort-dsp"></span></th>
+              <th data-key="serviceType">Service type <span class="sort" id="sort-serviceType"></span></th>
+
+              <th data-key="routePlan">
+                Route plan <span class="qmark" title="Sequenced time">?</span>
+                <span class="sort" id="sort-routePlan"></span>
+              </th>
+
+              <th data-key="routeTime">
+                Route time <span class="qmark" title="Actual route output time">?</span>
+                <span class="sort" id="sort-routeTime"></span>
+              </th>
+
+              <th data-key="waveTime">Wave time <span class="sort" id="sort-waveTime"></span></th>
+
+              <th data-key="distanceMi" data-type="number">Distance (mi) <span class="sort" id="sort-distanceMi"></span></th>
+              <th data-key="capacityCuFt" data-type="number">Capacity (cu ft) <span class="sort" id="sort-capacityCuFt"></span></th>
+              <th data-key="stops" data-type="number">Stops <span class="sort" id="sort-stops"></span></th>
+
+              <th data-key="spr" data-type="number">SPR <span class="sort" id="sort-spr"></span></th>
+              <th data-key="commercialPkgs" data-type="number">Commercial Pkgs <span class="sort" id="sort-commercialPkgs"></span></th>
+
+              <th data-key="routeType">Route type <span class="sort" id="sort-routeType"></span></th>
+              <th data-key="autoAssignCompliant" class="auto-col">Auto-Assign<br/>Compliant <span class="sort" id="sort-autoAssignCompliant"></span></th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="emptyHint" class="muted" style="margin-top: 14px;">
+      Upload your Plan Manifest to begin. Saved data will restore automatically on refresh.
+    </div>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    // ----------------- DOM -----------------
+    const filtersCard = document.getElementById('filtersCard');
+    const filtersToggle = document.getElementById('filtersToggle');
+
+    const routesFileInput = document.getElementById('routesFile');
+    const summaryFileInput = document.getElementById('summaryFile');
+    const routeTypeFileInput = document.getElementById('routeTypeFile');
+    const autoAssignFileInput = document.getElementById('autoAssignFile');
+    const waveFileInput = document.getElementById('waveFile');
+    const bagsFileInput = document.getElementById('bagsFile');
+
+    const tickRoutes = document.getElementById('tick-routes');
+    const tickSummary = document.getElementById('tick-summary');
+    const tickRouteType = document.getElementById('tick-routeType');
+    const tickAutoAssign = document.getElementById('tick-autoAssign');
+    const tickWave = document.getElementById('tick-wave');
+    const tickBags = document.getElementById('tick-bags');
+
+    const routePrefixSelect = document.getElementById('routePrefix');
+    const postcodeSelect = document.getElementById('postcode');
+    const dspSelect = document.getElementById('dsp');
+    const serviceSelect = document.getElementById('serviceType');
+    const routeSearchEl = document.getElementById('routeSearch');
+
+    const minMilesEl = document.getElementById('minMiles');
+    const maxMilesEl = document.getElementById('maxMiles');
+
+    const applyBtn = document.getElementById('apply');
+    const clearBtn = document.getElementById('clear');
+    const exportBtn = document.getElementById('exportCsv');
+
+    const saveStateBtn = document.getElementById('saveState');
+    const clearStateBtn = document.getElementById('clearState');
+
+    const resultsEl = document.getElementById('results');
+    const tbody = document.getElementById('tbody');
+    const resultsMeta = document.getElementById('resultsMeta');
+    const sortMeta = document.getElementById('sortMeta');
+    const emptyHint = document.getElementById('emptyHint');
+
+    // Summary
+    const summaryCard = document.getElementById('summaryCard');
+    const summaryToggle = document.getElementById('summaryToggle');
+    const matrixHead = document.getElementById('matrixHead');
+    const matrixBody = document.getElementById('matrixBody');
+    const dspSummaryBody = document.getElementById('dspSummaryBody');
+
+    // ----------------- Data stores -----------------
+    const routeMeta = new Map();
+
+    const summaryByRoute = new Map();
+    const routeTypeByRoute = new Map();
+    const autoAssignByRoute = new Map();
+    const waveByRoute = new Map();     // route -> { waveTime, commercialPkgs }
+    const bagsByRoute = new Map();     // route -> { tooltip }
+
+    // sorting
+    let sortKey = "routeName";
+    let sortDir = "asc";
+    let currentRows = [];
+
+    // persistence
+    const LS_KEY = "ofd_routes_overview_v2";
+
+    // ----------------- UI helpers -----------------
+    filtersToggle.addEventListener('click', () => {
+      filtersCard.classList.toggle('collapsed');
+    });
+
+    summaryToggle?.addEventListener('click', () => {
+      summaryCard.classList.toggle('collapsed');
+    });
+
+    document.querySelectorAll('button[data-selectall]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.selectall;
+        const sel = document.getElementById(id);
+        if (!sel || sel.disabled) return;
+        Array.from(sel.options).forEach(o => o.selected = true);
+        applyFilters();
+        saveStateDebounced();
+      });
+    });
+
+    function setTick(el, on){ el.classList.toggle('on', !!on); }
+
+    // ----------------- Parsing helpers -----------------
+    function routeNameFromSheet(sheetName) {
+      const m = sheetName.match(/sequencedRoute_(.+)$/i);
+      return m ? m[1] : sheetName;
+    }
+
+    function getRoutePrefix(routeName) {
+      const idx = routeName.indexOf('_');
+      return idx > 0 ? routeName.slice(0, idx) : routeName;
+    }
+
+    function normalizePostcodePrefix(value) {
+      if (value == null) return null;
+      const s = String(value).trim();
+      if (!s) return null;
+      return s.split(/\s+/)[0].toUpperCase();
+    }
+
+    function buildRow1Banner(sheet) {
+      const range = XLSX.utils.decode_range(sheet['!ref'] || 'A1:A1');
+      const maxCol = Math.min(range.e.c, 80);
+      const parts = [];
+      for (let c = 0; c <= maxCol; c++) {
+        const addr = XLSX.utils.encode_cell({ r: 0, c });
+        const cell = sheet[addr];
+        if (!cell || cell.v == null) continue;
+        const v = String(cell.v).trim();
+        if (!v) continue;
+        parts.push(v);
+      }
+      const dedup = [];
+      for (const p of parts) if (dedup.length === 0 || dedup[dedup.length - 1] !== p) dedup.push(p);
+      return dedup.join('  ');
+    }
+
+    function parseHeaderInfo(banner) {
+      const clean = (s) => (s || '').replace(/\s+/g, ' ').trim();
+      const between = (startLabel, endLabel) => {
+        const re = new RegExp(startLabel + "\\s*([\\s\\S]*?)\\s*" + endLabel, "i");
+        const m = banner.match(re);
+        return m ? clean(m[1]) : '';
+      };
+      const afterUntil = (startLabel, endLabelsArr) => {
+        const end = endLabelsArr.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+        const re = new RegExp(startLabel + "\\s*([\\s\\S]*?)(?:" + end + "|$)", "i");
+        const m = banner.match(re);
+        return m ? clean(m[1]) : '';
+      };
+
+      const routePlan = between("Route plan:", "Route time:");
+      const routeTime = afterUntil("Route time:", ["Total capacity:", "Service type:", "Preferred DSP:"]);
+
+      const capacityRaw = afterUntil("Total capacity:", ["Service type:", "Preferred DSP:"]);
+      let capacityCuFt = '';
+      const capm = capacityRaw.match(/([0-9]+(?:\.[0-9]+)?)\s*cu\s*ft/i);
+      if (capm) capacityCuFt = capm[1];
+
+      const serviceType = afterUntil("Service type:", ["Preferred DSP:", "Total capacity:", "Route plan:", "Route time:"]);
+
+      let distanceMi = '';
+      const dm = banner.match(/Driving distance:\s*([0-9]+(?:\.[0-9]+)?)\s*mi/i);
+      if (dm) distanceMi = dm[1];
+
+      return { serviceType, routePlan, routeTime, distanceMi, capacityCuFt };
+    }
+
+    function countSPR(sheet) {
+      const range = XLSX.utils.decode_range(sheet['!ref'] || 'A1:A1');
+      const startRow = 3;
+      const endRow = range.e.r + 1;
+      let count = 0;
+      for (let r = startRow; r <= endRow; r++) {
+        const cell = sheet[`B${r}`];
+        if (!cell || cell.v == null) continue;
+        const v = String(cell.v).trim();
+        if (v) count++;
+      }
+      return count;
+    }
+
+    function ensureRoute(routeName) {
+      if (!routeMeta.has(routeName)) {
+        routeMeta.set(routeName, {
+          routeName,
+          routePrefix: getRoutePrefix(routeName),
+          serviceType: '—',
+          routePlan: '—',
+          routeTime: '—',
+          waveTime: '—',
+          distanceMi: '—',
+          capacityCuFt: '—',
+          stops: '—',
+          spr: 0,
+          commercialPkgs: '—',
+          routeType: '—',
+          autoAssignCompliant: '—',
+          autoSuggested: '',
+          autoAssigned: '',
+          dsp: '—',
+          sprTooltip: '',
+          postcodesSet: new Set()
+        });
+      }
+      return routeMeta.get(routeName);
+    }
+
+    // ----------------- CSV/Workbook reading -----------------
+    async function readFileAsText(file) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = reject;
+        fr.readAsText(file);
+      });
+    }
+
+    async function readWorkbook(file) {
+      const name = (file.name || '').toLowerCase();
+      if (name.endsWith('.csv')) {
+        const text = await readFileAsText(file);
+        return XLSX.read(text, { type: 'string' });
+      } else {
+        const data = await file.arrayBuffer();
+        return XLSX.read(data, { type: 'array' });
+      }
+    }
+
+    // ----------------- Optional loaders -----------------
+    async function loadSummaryFiles(files) {
+      for (const file of files) {
+        const wb = await readWorkbook(file);
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        if (!sheet) continue;
+
+        const range = XLSX.utils.decode_range(sheet['!ref'] || 'A1:A1');
+        const startRow = 2;
+        const endRow = range.e.r + 1;
+
+        for (let r = startRow; r <= endRow; r++) {
+          const routeCell = sheet[`A${r}`];
+          if (!routeCell || routeCell.v == null) continue;
+          const route = String(routeCell.v).trim();
+          if (!route) continue;
+
+          const dspCell = sheet[`B${r}`];
+          const stopsCell = sheet[`H${r}`];
+
+          const dsp = dspCell && dspCell.v != null ? String(dspCell.v).trim() : '';
+          const stops = stopsCell && stopsCell.v != null ? String(stopsCell.v).trim() : '';
+
+          summaryByRoute.set(route, { dsp: dsp || '—', stops: stops || '—' });
+        }
+      }
+    }
+
+    async function loadRouteTypeFiles(files) {
+      for (const file of files) {
+        const wb = await readWorkbook(file);
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        if (!sheet) continue;
+
+        const range = XLSX.utils.decode_range(sheet['!ref'] || 'A1:A1');
+        const startRow = 2;
+        const endRow = range.e.r + 1;
+
+        for (let r = startRow; r <= endRow; r++) {
+          const numCell = sheet[`B${r}`];
+          const geoCell = sheet[`E${r}`];
+          const typeCell = sheet[`F${r}`];
+
+          if (!numCell || numCell.v == null) continue;
+          const num = String(numCell.v).trim();
+          if (!num) continue;
+
+          const geo = geoCell && geoCell.v != null ? String(geoCell.v) : '';
+          const routeType = typeCell && typeCell.v != null ? String(typeCell.v).trim() : '';
+          if (!geo || !routeType) continue;
+
+          const matches = geo.toUpperCase().match(/[A-Z]{2}_[A-Z]/g) || [];
+          const unique = Array.from(new Set(matches));
+
+          for (const prefix of unique) {
+            const route = `${prefix}${num}`;
+            routeTypeByRoute.set(route, routeType);
+          }
+        }
+      }
+    }
+
+    async function loadAutoAssignFiles(files) {
+      for (const file of files) {
+        const wb = await readWorkbook(file);
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        if (!sheet) continue;
+
+        const range = XLSX.utils.decode_range(sheet['!ref'] || 'A1:A1');
+        const startRow = 2;
+        const endRow = range.e.r + 1;
+
+        for (let r = startRow; r <= endRow; r++) {
+          const routeCell = sheet[`B${r}`];
+          if (!routeCell || routeCell.v == null) continue;
+          const route = String(routeCell.v).trim();
+          if (!route) continue;
+
+          const suggestedCell = sheet[`C${r}`];
+          const assignedCell = sheet[`E${r}`];
+
+          const suggested = suggestedCell && suggestedCell.v != null ? String(suggestedCell.v).trim() : '';
+          const assigned = assignedCell && assignedCell.v != null ? String(assignedCell.v).trim() : '';
+
+          const compliant = (suggested === assigned && suggested !== '') ? 'Yes' : 'No';
+          autoAssignByRoute.set(route, { compliant, suggested, assigned });
+        }
+      }
+    }
+
+    async function loadWaveFiles(files) {
+      for (const file of files) {
+        const wb = await readWorkbook(file);
+
+        const sheetName = wb.SheetNames.includes("Solution") ? "Solution" : wb.SheetNames[0];
+        const sheet = wb.Sheets[sheetName];
+        if (!sheet) continue;
+
+        const range = XLSX.utils.decode_range(sheet['!ref'] || 'A1:A1');
+        const startRow = 2;
+        const endRow = range.e.r + 1;
+
+        for (let r = startRow; r <= endRow; r++) {
+          const routeCell = sheet[`B${r}`];
+          if (!routeCell || routeCell.v == null) continue;
+          const route = String(routeCell.v).trim();
+          if (!route) continue;
+
+          const waveCell = sheet[`D${r}`];
+          const commCell = sheet[`I${r}`];
+
+          const waveTime = waveCell && waveCell.v != null ? String(waveCell.v).trim() : '';
+          const commercialPkgs = commCell && commCell.v != null ? String(commCell.v).trim() : '';
+
+          waveByRoute.set(route, {
+            waveTime: waveTime || '—',
+            commercialPkgs: commercialPkgs || '—'
+          });
+        }
+      }
+    }
+
+    async function loadBagsFiles(files) {
+      const perRoute = new Map(); // route -> { bagLines: Map(bag->count), oversize: number }
+
+      for (const file of files) {
+        const wb = await readWorkbook(file);
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        if (!sheet) continue;
+
+        const range = XLSX.utils.decode_range(sheet['!ref'] || 'A1:A1');
+        const startRow = 2;
+        const endRow = range.e.r + 1;
+
+        for (let r = startRow; r <= endRow; r++) {
+          const routeCell = sheet[`A${r}`];
+          if (!routeCell || routeCell.v == null) continue;
+          const route = String(routeCell.v).trim();
+          if (!route) continue;
+
+          const bagCell = sheet[`C${r}`];
+          const pkgCell = sheet[`D${r}`];
+
+          const bag = bagCell && bagCell.v != null ? String(bagCell.v).trim() : '';
+          const pkgRaw = pkgCell && pkgCell.v != null ? String(pkgCell.v).trim() : '';
+          const pkg = Number(pkgRaw || 0);
+          if (!Number.isFinite(pkg)) continue;
+
+          if (!perRoute.has(route)) perRoute.set(route, { bagLines: new Map(), oversize: 0 });
+
+          const agg = perRoute.get(route);
+          if (!bag) {
+            agg.oversize += pkg;
+          } else {
+            agg.bagLines.set(bag, (agg.bagLines.get(bag) || 0) + pkg);
+          }
+        }
+      }
+
+      for (const [route, agg] of perRoute.entries()) {
+        const lines = [];
+        for (const [bag, count] of agg.bagLines.entries()) {
+          lines.push(`${bag} - ${count}`);
+        }
+        lines.sort((a,b)=>a.localeCompare(b));
+        if (agg.oversize > 0) lines.push(`Oversize - ${agg.oversize}`);
+        bagsByRoute.set(route, { tooltip: lines.join('\n') });
+      }
+    }
+
+    function enrichAllRoutesFromOptionalFiles() {
+      for (const [route, s] of summaryByRoute.entries()) {
+        if (!routeMeta.has(route)) continue;
+        const meta = routeMeta.get(route);
+        meta.dsp = (s.dsp || '—').trim() || '—';
+        meta.stops = s.stops ?? '—';
+      }
+      for (const [route, t] of routeTypeByRoute.entries()) {
+        if (!routeMeta.has(route)) continue;
+        routeMeta.get(route).routeType = (t || '—').trim() || '—';
+      }
+      for (const [route, a] of autoAssignByRoute.entries()) {
+        if (!routeMeta.has(route)) continue;
+        const meta = routeMeta.get(route);
+        meta.autoAssignCompliant = a.compliant || '—';
+        meta.autoSuggested = a.suggested || '';
+        meta.autoAssigned = a.assigned || '';
+      }
+      for (const [route, w] of waveByRoute.entries()) {
+        if (!routeMeta.has(route)) continue;
+        const meta = routeMeta.get(route);
+        meta.waveTime = w.waveTime || '—';
+        meta.commercialPkgs = w.commercialPkgs || '—';
+      }
+      for (const [route, b] of bagsByRoute.entries()) {
+        if (!routeMeta.has(route)) continue;
+        routeMeta.get(route).sprTooltip = b.tooltip || '';
+      }
+    }
+
+    // ----------------- Filters options -----------------
+    function buildOptions(selectEl, items) {
+      selectEl.innerHTML = '';
+      for (const { value, label } of items) {
+        const opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = label;
+        selectEl.appendChild(opt);
+      }
+      selectEl.disabled = false;
+    }
+
+    function rebuildDSPOptions() {
+      const counts = new Map();
+      for (const [, meta] of routeMeta.entries()) {
+        const dsp = (meta.dsp || '—').trim() || '—';
+        counts.set(dsp, (counts.get(dsp) || 0) + 1);
+      }
+      const items = Array.from(counts.entries())
+        .map(([dsp, n]) => ({ value: dsp, label: `${dsp} (${n})`, count: n }))
+        .sort((a,b) => b.count - a.count || a.value.localeCompare(b.value));
+      buildOptions(dspSelect, items);
+    }
+
+    function rebuildAllFilterOptions() {
+      const rpCounts = new Map();
+      const stCounts = new Map();
+      const pcCounts = new Map();
+
+      for (const [, meta] of routeMeta.entries()) {
+        const rp = meta.routePrefix;
+        rpCounts.set(rp, (rpCounts.get(rp) || 0) + 1);
+
+        const st = (meta.serviceType || '—').trim() || '—';
+        stCounts.set(st, (stCounts.get(st) || 0) + 1);
+
+        for (const pc of meta.postcodesSet) {
+          pcCounts.set(pc, (pcCounts.get(pc) || 0) + 1);
+        }
+      }
+
+      buildOptions(routePrefixSelect, Array.from(rpCounts.entries())
+        .map(([v,n]) => ({ value:v, label:`${v} (${n})`, count:n }))
+        .sort((a,b)=> b.count-a.count || a.value.localeCompare(b.value)));
+
+      buildOptions(postcodeSelect, Array.from(pcCounts.entries())
+        .map(([v,n]) => ({ value:v, label:`${v} (${n})`, count:n }))
+        .sort((a,b)=> b.count-a.count || a.value.localeCompare(b.value)));
+
+      buildOptions(serviceSelect, Array.from(stCounts.entries())
+        .map(([v,n]) => ({ value:v, label:`${v} (${n})`, count:n }))
+        .sort((a,b)=> b.count-a.count || a.value.localeCompare(b.value)));
+
+      rebuildDSPOptions();
+    }
+
+    function getSelectedValues(selectEl) {
+      return Array.from(selectEl.selectedOptions).map(o => o.value);
+    }
+
+    // ----------------- Sorting -----------------
+    function numOrNull(x) {
+      if (x == null) return null;
+      const s = String(x).trim();
+      if (!s || s === '—') return null;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function compare(a, b, type) {
+      if (type === 'number') {
+        const na = numOrNull(a);
+        const nb = numOrNull(b);
+        if (na == null && nb == null) return 0;
+        if (na == null) return 1;
+        if (nb == null) return -1;
+        return na - nb;
+      }
+      return String(a ?? '').localeCompare(String(b ?? ''));
+    }
+
+    function updateSortIndicators() {
+      document.querySelectorAll('th .sort').forEach(el => el.textContent = '');
+      const el = document.getElementById(`sort-${sortKey}`);
+      if (el) el.textContent = sortDir === 'asc' ? '▲' : '▼';
+      sortMeta.textContent = `Sorted by ${sortKey} (${sortDir})`;
+    }
+
+    // ----------------- Filtering + render -----------------
+    function routeMatchesSelectedPostcodes(meta, selectedPostcodes) {
+      if (!selectedPostcodes.length) return true;
+      for (const pc of selectedPostcodes) if (meta.postcodesSet.has(pc)) return true;
+      return false;
+    }
+
+    function applyFilters() {
+      const selectedRoutePrefixes = getSelectedValues(routePrefixSelect);
+      const selectedPostcodes = getSelectedValues(postcodeSelect);
+      const selectedDSPs = getSelectedValues(dspSelect);
+      const selectedServices = getSelectedValues(serviceSelect);
+      const query = (routeSearchEl.value || '').trim().toLowerCase();
+
+      const minMiles = minMilesEl.value === '' ? null : Number(minMilesEl.value);
+      const maxMiles = maxMilesEl.value === '' ? null : Number(maxMilesEl.value);
+
+      const rows = [];
+      for (const [routeName, meta] of routeMeta.entries()) {
+        const rp = meta.routePrefix;
+        const st = (meta.serviceType || '—').trim() || '—';
+        const dsp = (meta.dsp || '—').trim() || '—';
+
+        if (query && !routeName.toLowerCase().includes(query)) continue;
+        if (selectedRoutePrefixes.length && !selectedRoutePrefixes.includes(rp)) continue;
+        if (selectedServices.length && !selectedServices.includes(st)) continue;
+        if (selectedDSPs.length && !selectedDSPs.includes(dsp)) continue;
+        if (!routeMatchesSelectedPostcodes(meta, selectedPostcodes)) continue;
+
+        const miles = numOrNull(meta.distanceMi);
+        if (minMiles != null && (miles == null || miles < minMiles)) continue;
+        if (maxMiles != null && (miles == null || miles > maxMiles)) continue;
+
+        rows.push({
+          routeName,
+          postcodes: Array.from(meta.postcodesSet).sort().join(', '),
+          dsp,
+          serviceType: st,
+          routePlan: meta.routePlan || '—',
+          routeTime: meta.routeTime || '—',
+          waveTime: meta.waveTime || '—',
+          distanceMi: meta.distanceMi || '—',
+          capacityCuFt: meta.capacityCuFt || '—',
+          stops: meta.stops ?? '—',
+          spr: meta.spr ?? '—',
+          sprTooltip: meta.sprTooltip || '',
+          commercialPkgs: meta.commercialPkgs ?? '—',
+          routeType: meta.routeType || '—',
+          autoAssignCompliant: meta.autoAssignCompliant || '—',
+          autoSuggested: meta.autoSuggested || '',
+          autoAssigned: meta.autoAssigned || ''
+        });
+      }
+
+      const th = document.querySelector(`th[data-key="${sortKey}"]`);
+      const type = th?.dataset?.type || 'text';
+      rows.sort((a,b) => {
+        const c = compare(a[sortKey], b[sortKey], type);
+        return sortDir === 'asc' ? c : -c;
+      });
+
+      currentRows = rows;
+
+      tbody.innerHTML = '';
+      for (const r of rows) {
+        const tr = document.createElement('tr');
+
+        const td = (txt, cls) => {
+          const x = document.createElement('td');
+          if (cls) x.className = cls;
+          x.textContent = txt;
+          return x;
+        };
+
+        const tdRoute = document.createElement('td');
+        tdRoute.innerHTML = `<strong>${r.routeName}</strong>`;
+
+        const tdSPR = document.createElement('td');
+        tdSPR.textContent = String(r.spr);
+        if (r.sprTooltip) tdSPR.title = r.sprTooltip;
+
+        const tdAuto = document.createElement('td');
+        tdAuto.textContent = r.autoAssignCompliant;
+        if (r.autoAssignCompliant !== '—') {
+          tdAuto.title = `Suggested: ${r.autoSuggested || '(blank)'}\nAssigned: ${r.autoAssigned || '(blank)'}`;
+        }
+
+        tr.appendChild(tdRoute);
+        tr.appendChild(td(r.postcodes || '—', 'pc-col'));
+        tr.appendChild(td(r.dsp));
+        tr.appendChild(td(r.serviceType));
+        tr.appendChild(td(r.routePlan));
+        tr.appendChild(td(r.routeTime));
+        tr.appendChild(td(r.waveTime));
+        tr.appendChild(td(String(r.distanceMi)));
+        tr.appendChild(td(String(r.capacityCuFt)));
+        tr.appendChild(td(String(r.stops)));
+        tr.appendChild(tdSPR);
+        tr.appendChild(td(String(r.commercialPkgs)));
+        tr.appendChild(td(r.routeType));
+        tr.appendChild(tdAuto);
+
+        tbody.appendChild(tr);
+      }
+
+      if (routeMeta.size === 0) {
+        resultsEl.style.display = 'none';
+        summaryCard.style.display = 'none';
+        emptyHint.style.display = 'block';
+      } else {
+        resultsEl.style.display = 'block';
+        emptyHint.style.display = 'none';
+      }
+
+      resultsMeta.textContent = `${rows.length} route(s) shown`;
+      exportBtn.disabled = rows.length === 0;
+      updateSortIndicators();
+
+      renderSummary(); // keep summary in sync
+    }
+
+    // sort toggle (asc/desc)
+    document.querySelectorAll('th[data-key]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.key;
+        if (sortKey === key) sortDir = (sortDir === 'asc') ? 'desc' : 'asc';
+        else { sortKey = key; sortDir = 'asc'; }
+        applyFilters();
+        saveStateDebounced();
+      });
+    });
+
+    // ----------------- Export -----------------
+    function csvEscape(value) {
+      const s = String(value ?? '');
+      if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+      return s;
+    }
+
+    function exportToCsv() {
+      const headers = [
+        "Route","Postcode(s)","DSP","Service type","Route plan","Route time","Wave time",
+        "Distance (mi)","Capacity (cu ft)","Stops","SPR","Commercial Pkgs","Route type","Auto-Assign Compliant"
+      ];
+      const lines = [];
+      lines.push(headers.map(csvEscape).join(','));
+
+      for (const r of currentRows) {
+        lines.push([
+          r.routeName, r.postcodes, r.dsp, r.serviceType, r.routePlan, r.routeTime, r.waveTime,
+          r.distanceMi, r.capacityCuFt, r.stops, r.spr, r.commercialPkgs, r.routeType, r.autoAssignCompliant
+        ].map(csvEscape).join(','));
+      }
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ofd_routes_overview_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // ----------------- Summary rendering -----------------
+    function parseDurationToMinutes(s){
+      if (!s || s === '—') return null;
+      const t = String(s).toLowerCase();
+      const hm = t.match(/(\d+)\s*hour/);
+      const mm = t.match(/(\d+)\s*minute/);
+      const h = hm ? Number(hm[1]) : 0;
+      const m = mm ? Number(mm[1]) : 0;
+      const total = h*60 + m;
+      return Number.isFinite(total) && total>0 ? total : null;
+    }
+    function formatMinutesToHM(mins){
+      if (mins == null) return '—';
+      const m = Math.round(mins);
+      const h = Math.floor(m/60);
+      const r = m % 60;
+      if (h <= 0) return `${r} min`;
+      return `${h}h ${String(r).padStart(2,'0')}m`;
+    }
+
+    // Weighted here means: weighted by ROUTE COUNT (each route = 1)
+    // So "Weighted Avg" is a pooled average across all routes (not average of averages).
+    function renderSummary(){
+      if (!currentRows || currentRows.length === 0){
+        summaryCard.style.display = 'none';
+        return;
+      }
+      summaryCard.style.display = 'block';
+
+      const dsps = Array.from(new Set(currentRows.map(r => (r.dsp || '—')))).sort((a,b)=>a.localeCompare(b));
+      const sts  = Array.from(new Set(currentRows.map(r => (r.serviceType || '—')))).sort((a,b)=>a.localeCompare(b));
+
+      // data[st][dsp] = { sumSpr, nRoutesWithSpr }
+      const data = new Map();
+      for (const st of sts) data.set(st, new Map());
+
+      for (const r of currentRows){
+        const st = r.serviceType || '—';
+        const dsp = r.dsp || '—';
+        const spr = numOrNull(r.spr);
+        if (spr == null) continue;
+
+        const m = data.get(st);
+        if (!m.has(dsp)) m.set(dsp, { sum: 0, n: 0 });
+        const cell = m.get(dsp);
+        cell.sum += spr;
+        cell.n += 1;
+      }
+
+      // header
+      matrixHead.innerHTML = '';
+      const hr = document.createElement('tr');
+
+      const h0 = document.createElement('th');
+      h0.textContent = 'Service type';
+      hr.appendChild(h0);
+
+      for (const dsp of dsps){
+        const th = document.createElement('th');
+        th.textContent = dsp;
+        hr.appendChild(th);
+      }
+      const hW = document.createElement('th');
+      hW.textContent = 'Weighted Avg';
+      hr.appendChild(hW);
+
+      matrixHead.appendChild(hr);
+
+      matrixBody.innerHTML = '';
+
+      // bottom accumulators per dsp
+      const bottom = new Map();
+      for (const dsp of dsps) bottom.set(dsp, { sum:0, n:0 });
+
+      let grandSum = 0, grandN = 0;
+
+      for (const st of sts){
+        const tr = document.createElement('tr');
+
+        const td0 = document.createElement('td');
+        td0.textContent = st;
+        tr.appendChild(td0);
+
+        let rowSum = 0, rowN = 0;
+
+        for (const dsp of dsps){
+          const td = document.createElement('td');
+          const cell = data.get(st).get(dsp);
+
+          if (!cell || cell.n === 0){
+            td.textContent = '—';
+          } else {
+            const avg = cell.sum / cell.n;
+            td.textContent = avg.toFixed(1);
+
+            rowSum += cell.sum;
+            rowN += cell.n;
+
+            const b = bottom.get(dsp);
+            b.sum += cell.sum;
+            b.n += cell.n;
+
+            grandSum += cell.sum;
+            grandN += cell.n;
+          }
+
+          tr.appendChild(td);
+        }
+
+        const tdW = document.createElement('td');
+        tdW.textContent = rowN ? (rowSum/rowN).toFixed(1) : '—';
+        tr.appendChild(tdW);
+
+        matrixBody.appendChild(tr);
+      }
+
+      // bottom row
+      const trB = document.createElement('tr');
+      trB.style.fontWeight = '900';
+
+      const tdLabel = document.createElement('td');
+      tdLabel.textContent = 'Weighted Avg';
+      trB.appendChild(tdLabel);
+
+      for (const dsp of dsps){
+        const td = document.createElement('td');
+        const b = bottom.get(dsp);
+        td.textContent = b.n ? (b.sum/b.n).toFixed(1) : '—';
+        trB.appendChild(td);
+      }
+
+      const tdGrand = document.createElement('td');
+      tdGrand.textContent = grandN ? (grandSum/grandN).toFixed(1) : '—';
+      trB.appendChild(tdGrand);
+
+      matrixBody.appendChild(trB);
+
+      // -------- DSP summary by service type (based on current filtered rows) --------
+      dspSummaryBody.innerHTML = '';
+
+      const g = new Map();
+      for (const st of sts){
+        g.set(st, {
+          routes: 0,
+          sumStops: 0, nStops: 0,
+          sumSpr: 0, nSpr: 0,
+          sumDist: 0, nDist: 0,
+          sticky: 0,
+          nonCompliant: 0,
+          sumRtMin: 0, nRt: 0
+        });
+      }
+
+      for (const r of currentRows){
+        const st = r.serviceType || '—';
+        const a = g.get(st);
+        a.routes += 1;
+
+        const stops = numOrNull(r.stops);
+        if (stops != null){ a.sumStops += stops; a.nStops++; }
+
+        const spr = numOrNull(r.spr);
+        if (spr != null){ a.sumSpr += spr; a.nSpr++; }
+
+        const dist = numOrNull(r.distanceMi);
+        if (dist != null){ a.sumDist += dist; a.nDist++; }
+
+        if ((r.routeType || '').toUpperCase() === 'STICKY') a.sticky += 1;
+        if ((r.autoAssignCompliant || '').toUpperCase() === 'NO') a.nonCompliant += 1;
+
+        const rtMin = parseDurationToMinutes(r.routeTime);
+        if (rtMin != null){ a.sumRtMin += rtMin; a.nRt++; }
+      }
+
+      for (const st of sts){
+        const a = g.get(st);
+        const tr = document.createElement('tr');
+
+        const td0 = document.createElement('td'); td0.textContent = st; tr.appendChild(td0);
+        const td1 = document.createElement('td'); td1.textContent = String(a.routes); tr.appendChild(td1);
+        const td2 = document.createElement('td'); td2.textContent = a.nStops ? (a.sumStops/a.nStops).toFixed(1) : '—'; tr.appendChild(td2);
+        const td3 = document.createElement('td'); td3.textContent = a.nSpr ? (a.sumSpr/a.nSpr).toFixed(1) : '—'; tr.appendChild(td3);
+        const td4 = document.createElement('td'); td4.textContent = a.nDist ? (a.sumDist/a.nDist).toFixed(2) : '—'; tr.appendChild(td4);
+        const td5 = document.createElement('td'); td5.textContent = String(a.sticky); tr.appendChild(td5);
+        const td6 = document.createElement('td'); td6.textContent = String(a.nonCompliant); tr.appendChild(td6);
+        const td7 = document.createElement('td'); td7.textContent = a.nRt ? formatMinutesToHM(a.sumRtMin/a.nRt) : '—'; tr.appendChild(td7);
+
+        dspSummaryBody.appendChild(tr);
+      }
+    }
+
+    // ----------------- Persistence -----------------
+    function serializeState() {
+      const routes = [];
+      for (const [, meta] of routeMeta.entries()) {
+        routes.push({
+          routeName: meta.routeName,
+          routePrefix: meta.routePrefix,
+          serviceType: meta.serviceType,
+          routePlan: meta.routePlan,
+          routeTime: meta.routeTime,
+          waveTime: meta.waveTime,
+          distanceMi: meta.distanceMi,
+          capacityCuFt: meta.capacityCuFt,
+          stops: meta.stops,
+          spr: meta.spr,
+          commercialPkgs: meta.commercialPkgs,
+          routeType: meta.routeType,
+          autoAssignCompliant: meta.autoAssignCompliant,
+          autoSuggested: meta.autoSuggested,
+          autoAssigned: meta.autoAssigned,
+          dsp: meta.dsp,
+          sprTooltip: meta.sprTooltip,
+          postcodes: Array.from(meta.postcodesSet)
+        });
+      }
+      return {
+        version: 2,
+        savedAt: new Date().toISOString(),
+        routes,
+        ui: {
+          sortKey, sortDir,
+          routeSearch: routeSearchEl.value || '',
+          minMiles: minMilesEl.value || '',
+          maxMiles: maxMilesEl.value || ''
+        }
+      };
+    }
+
+    function restoreState(obj) {
+      if (!obj || !Array.isArray(obj.routes)) return false;
+
+      routeMeta.clear();
+      summaryByRoute.clear();
+      routeTypeByRoute.clear();
+      autoAssignByRoute.clear();
+      waveByRoute.clear();
+      bagsByRoute.clear();
+
+      for (const r of obj.routes) {
+        const meta = ensureRoute(r.routeName);
+        meta.routePrefix = r.routePrefix || getRoutePrefix(r.routeName);
+        meta.serviceType = r.serviceType ?? '—';
+        meta.routePlan = r.routePlan ?? '—';
+        meta.routeTime = r.routeTime ?? '—';
+        meta.waveTime = r.waveTime ?? '—';
+        meta.distanceMi = r.distanceMi ?? '—';
+        meta.capacityCuFt = r.capacityCuFt ?? '—';
+        meta.stops = r.stops ?? '—';
+        meta.spr = r.spr ?? 0;
+        meta.commercialPkgs = r.commercialPkgs ?? '—';
+        meta.routeType = r.routeType ?? '—';
+        meta.autoAssignCompliant = r.autoAssignCompliant ?? '—';
+        meta.autoSuggested = r.autoSuggested ?? '';
+        meta.autoAssigned = r.autoAssigned ?? '';
+        meta.dsp = r.dsp ?? '—';
+        meta.sprTooltip = r.sprTooltip ?? '';
+        meta.postcodesSet = new Set(r.postcodes || []);
+      }
+
+      rebuildAllFilterOptions();
+
+      sortKey = obj.ui?.sortKey || "routeName";
+      sortDir = obj.ui?.sortDir || "asc";
+      routeSearchEl.value = obj.ui?.routeSearch || '';
+      minMilesEl.value = obj.ui?.minMiles || '';
+      maxMilesEl.value = obj.ui?.maxMiles || '';
+
+      setTick(tickRoutes, routeMeta.size > 0);
+
+      applyFilters(); // calls renderSummary()
+      return true;
+    }
+
+    let saveTimer = null;
+    function saveStateDebounced() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        try { localStorage.setItem(LS_KEY, JSON.stringify(serializeState())); }
+        catch (e) { console.warn("Failed to save state:", e); }
+      }, 300);
+    }
+
+    function saveStateNow() {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(serializeState())); }
+      catch (e) { console.warn("Failed to save:", e); }
+    }
+
+    function clearSavedState() { localStorage.removeItem(LS_KEY); }
+
+    // ----------------- Buttons & listeners -----------------
+    applyBtn.addEventListener('click', () => { applyFilters(); saveStateDebounced(); });
+    clearBtn.addEventListener('click', () => {
+      [routePrefixSelect, postcodeSelect, dspSelect, serviceSelect].forEach(sel => {
+        Array.from(sel.options).forEach(o => o.selected = false);
+      });
+      routeSearchEl.value = '';
+      minMilesEl.value = '';
+      maxMilesEl.value = '';
+      applyFilters();
+      saveStateDebounced();
+    });
+    exportBtn.addEventListener('click', exportToCsv);
+
+    saveStateBtn.addEventListener('click', saveStateNow);
+    clearStateBtn.addEventListener('click', () => {
+      clearSavedState();
+      alert("Saved data cleared from this browser.");
+    });
+
+    [routePrefixSelect, postcodeSelect, dspSelect, serviceSelect].forEach(sel => {
+      sel.addEventListener('change', () => { applyFilters(); saveStateDebounced(); });
+    });
+    routeSearchEl.addEventListener('input', () => { applyFilters(); saveStateDebounced(); });
+
+    // ----------------- Load core route workbook(s) -----------------
+    routesFileInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      routeMeta.clear();
+      setTick(tickRoutes, false);
+
+      try {
+        for (const f of files) {
+          const data = await f.arrayBuffer();
+          const wb = XLSX.read(data, { type: 'array' });
+
+          for (const sheetName of wb.SheetNames) {
+            const sheet = wb.Sheets[sheetName];
+            if (!sheet) continue;
+
+            const routeName = routeNameFromSheet(sheetName);
+            const meta = ensureRoute(routeName);
+
+            const banner = buildRow1Banner(sheet);
+            const header = parseHeaderInfo(banner);
+
+            if (header.serviceType) meta.serviceType = header.serviceType;
+            if (header.routePlan) meta.routePlan = header.routePlan;
+            if (header.routeTime) meta.routeTime = header.routeTime;
+            if (header.distanceMi) meta.distanceMi = header.distanceMi;
+            if (header.capacityCuFt) meta.capacityCuFt = header.capacityCuFt;
+
+            meta.spr = Math.max(meta.spr || 0, countSPR(sheet) || 0);
+
+            // postcodes from column G
+            const range = XLSX.utils.decode_range(sheet['!ref'] || 'A1:A1');
+            const startRow = 3;
+            const endRow = range.e.r + 1;
+
+            for (let r = startRow; r <= endRow; r++) {
+              const cell = sheet[`G${r}`];
+              if (!cell || cell.v == null || String(cell.v).trim() === '') continue;
+              const pc = normalizePostcodePrefix(cell.v);
+              if (!pc) continue;
+              meta.postcodesSet.add(pc);
+            }
+          }
+        }
+
+        enrichAllRoutesFromOptionalFiles();
+        rebuildAllFilterOptions();
+        applyFilters();
+
+        setTick(tickRoutes, true);
+        saveStateNow();
+      } catch (err) {
+        console.error(err);
+        alert("Failed to read Plan Manifest. Please ensure it's a valid .xlsx/.xls.");
+      }
+    });
+
+    summaryFileInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      setTick(tickSummary, false);
+      try {
+        await loadSummaryFiles(files);
+        enrichAllRoutesFromOptionalFiles();
+        rebuildDSPOptions();
+        applyFilters();
+        setTick(tickSummary, true);
+        saveStateDebounced();
+      } catch (err) {
+        console.error(err);
+        alert("Failed to read Cortex Routes file(s).");
+      }
+    });
+
+    routeTypeFileInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      setTick(tickRouteType, false);
+      try {
+        await loadRouteTypeFiles(files);
+        enrichAllRoutesFromOptionalFiles();
+        applyFilters();
+        setTick(tickRouteType, true);
+        saveStateDebounced();
+      } catch (err) {
+        console.error(err);
+        alert("Failed to read Plan View file(s).");
+      }
+    });
+
+    autoAssignFileInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      setTick(tickAutoAssign, false);
+      try {
+        await loadAutoAssignFiles(files);
+        enrichAllRoutesFromOptionalFiles();
+        applyFilters();
+        setTick(tickAutoAssign, true);
+        saveStateDebounced();
+      } catch (err) {
+        console.error(err);
+        alert("Failed to read Auto-Assign file(s).");
+      }
+    });
+
+    waveFileInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      setTick(tickWave, false);
+      try {
+        await loadWaveFiles(files);
+        enrichAllRoutesFromOptionalFiles();
+        applyFilters();
+        setTick(tickWave, true);
+        saveStateDebounced();
+      } catch (err) {
+        console.error(err);
+        alert("Failed to read Route Wave Time file(s).");
+      }
+    });
+
+    bagsFileInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      setTick(tickBags, false);
+      try {
+        await loadBagsFiles(files);
+        enrichAllRoutesFromOptionalFiles();
+        applyFilters();
+        setTick(tickBags, true);
+        saveStateDebounced();
+      } catch (err) {
+        console.error(err);
+        alert("Failed to read Bags file(s).");
+      }
+    });
+
+    // ----------------- Restore on load -----------------
+    (function initRestore(){
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (!raw) return;
+        const obj = JSON.parse(raw);
+        const ok = restoreState(obj);
+        if (ok) {
+          filtersCard.classList.add('collapsed');
+        }
+      } catch (e) {
+        console.warn("Restore failed:", e);
+      }
+    })();
+  </script>
+</body>
+</html>
